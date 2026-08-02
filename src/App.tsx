@@ -369,8 +369,7 @@ const LandingPage = ({ setActivePage }: { setActivePage: (p: string) => void }) 
       </section>
 
       {/* ─── Why Different: numbered callout list ─── */}
-      <section className="relative py-24 md:py-32 bg-section overflow-hidden">
-        <div className="absolute -top-32 -right-32 w-[480px] h-[480px] rounded-full bg-flame/[0.05] blur-3xl pointer-events-none" />
+      <section className="py-24 md:py-32 bg-section texture-confetti">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-16 lg:gap-24 items-start">
 
@@ -428,7 +427,7 @@ const LandingPage = ({ setActivePage }: { setActivePage: (p: string) => void }) 
       </section>
 
       {/* ─── Competitions: featured live banner + upcoming row ─── */}
-      <section className="py-24 md:py-32 bg-page">
+      <section className="relative py-24 md:py-32 bg-page texture-wedge overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
           {/* Header */}
@@ -530,8 +529,7 @@ const LandingPage = ({ setActivePage }: { setActivePage: (p: string) => void }) 
       </section>
 
       {/* ─── How It Works: editorial steps with connector line ─── */}
-      <section id="how-it-works" className="relative py-24 md:py-32 bg-section overflow-hidden">
-        <div className="absolute -bottom-24 -left-24 w-[420px] h-[420px] rounded-full bg-amber/[0.05] blur-3xl pointer-events-none" />
+      <section id="how-it-works" className="relative py-24 md:py-32 bg-section texture-confetti overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
           <motion.div
@@ -604,7 +602,7 @@ const LandingPage = ({ setActivePage }: { setActivePage: (p: string) => void }) 
       </section>
 
       {/* ─── Story ─── */}
-      <section className="py-24 md:py-32 bg-page">
+      <section className="relative py-24 md:py-32 bg-page texture-wedge-alt overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
             <motion.div
@@ -1282,7 +1280,7 @@ const ScanQRContent = ({
   ];
 
   return (
-    <div className="pt-20 md:pt-24 pb-24 min-h-screen bg-section">
+    <div className="pt-20 md:pt-24 pb-24 min-h-screen">
       <div className="max-w-lg mx-auto px-4 sm:px-6 pt-8">
         <button
           onClick={() => { stopCamera(); onBack(); }}
@@ -1555,7 +1553,7 @@ const VotingContent = ({
   };
 
   return (
-    <div className="pt-16 md:pt-24 pb-24 min-h-screen bg-section">
+    <div className="pt-16 md:pt-24 pb-24 min-h-screen">
       <div className="max-w-xl mx-auto px-4 sm:px-6 pt-6 md:pt-8">
         <button
           onClick={onBack}
@@ -1926,7 +1924,7 @@ const ContactPage = () => {
   const labelClass = "block text-sm font-semibold text-fg mb-1.5";
 
   return (
-    <div className="min-h-screen bg-page pt-20 md:pt-24 pb-24">
+    <div className="min-h-screen pt-20 md:pt-24 pb-24">
 
       {/* ── Hero header ── */}
       <section className="text-center pt-10 md:pt-14 px-4 pb-4">
@@ -2114,7 +2112,7 @@ const PrivacyPolicyPage = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-page pt-20 md:pt-24 pb-24">
+    <div className="min-h-screen pt-20 md:pt-24 pb-24">
 
       {/* Hero */}
       <section className="max-w-3xl mx-auto px-4 sm:px-6 pt-12 md:pt-20 pb-12">
@@ -2239,7 +2237,7 @@ const TermsOfServicePage = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-page pt-20 md:pt-24 pb-24">
+    <div className="min-h-screen pt-20 md:pt-24 pb-24">
 
       {/* Hero */}
       <section className="max-w-3xl mx-auto px-4 sm:px-6 pt-12 md:pt-20 pb-12">
@@ -2344,7 +2342,7 @@ const CookiePolicyPage = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-page pt-20 md:pt-24 pb-24">
+    <div className="min-h-screen pt-20 md:pt-24 pb-24">
 
       {/* Hero */}
       <section className="max-w-3xl mx-auto px-4 sm:px-6 pt-12 md:pt-20 pb-12">
@@ -2454,7 +2452,7 @@ const AccessibilityPage = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-page pt-20 md:pt-24 pb-24">
+    <div className="min-h-screen pt-20 md:pt-24 pb-24">
 
       {/* Hero */}
       <section className="max-w-3xl mx-auto px-4 sm:px-6 pt-12 md:pt-20 pb-12">
