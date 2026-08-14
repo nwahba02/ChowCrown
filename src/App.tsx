@@ -2875,6 +2875,7 @@ const AdminRestaurantsTab = ({ adminKey }: { adminKey: string }) => {
   const [adding, setAdding] = useState(false);
   const [formError, setFormError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState('');
   const [editing, setEditing] = useState<ApiRestaurant | null>(null);
   const [editForm, setEditForm] = useState({ name: '', dish: '', location: '', city: '', description: '', image: '' });
   const [saving, setSaving] = useState(false);
@@ -2928,9 +2929,24 @@ const AdminRestaurantsTab = ({ adminKey }: { adminKey: string }) => {
   };
 
   const removeRestaurant = async (id: string) => {
-    await fetch(`/api/admin/restaurants/${id}`, { method: 'DELETE', headers: h() });
-    setRestaurants((prev) => prev.filter((r) => r.id !== id));
+    const res = await fetch(`/api/admin/restaurants/${id}`, { method: 'DELETE', headers: h() });
+    if (res.ok) {
+      setRestaurants((prev) => prev.filter((r) => r.id !== id));
+      setDeleteError('');
+    } else {
+      const d = await res.json();
+      setDeleteError(d.error ?? 'Failed to delete.');
+    }
     setConfirmDelete(null);
+  };
+
+  const toggleActive = async (id: string, active: boolean) => {
+    const res = await fetch(`/api/admin/restaurants/${id}`, {
+      method: 'PATCH', headers: h(), body: JSON.stringify({ active }),
+    });
+    if (res.ok) {
+      setRestaurants((prev) => prev.map((r) => r.id === id ? { ...r, active } : r));
+    }
   };
 
   const openEdit = (r: ApiRestaurant) => {
@@ -3010,6 +3026,8 @@ const AdminRestaurantsTab = ({ adminKey }: { adminKey: string }) => {
         </div>
       </div>
 
+      {deleteError && <p className="text-sm text-red-500 mb-3">{deleteError}</p>}
+
       {loading ? (
         <div className="py-16 text-center text-fg-muted">Loading…</div>
       ) : (
@@ -3020,10 +3038,13 @@ const AdminRestaurantsTab = ({ adminKey }: { adminKey: string }) => {
           {restaurants.map((r) => (
             <div key={r.id} className="bg-card rounded-2xl px-5 py-3 flex items-center gap-3 border border-black/[0.07] shadow-sm">
               <div className="flex-1 min-w-0">
-                <div>
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-semibold text-fg">{r.name}</span>
-                  {r.dish && <span className="text-xs text-amber font-medium ml-2">"{r.dish}"</span>}
-                  <span className="text-xs text-fg-muted ml-2">{[r.location, r.city].filter(Boolean).join(', ')}</span>
+                  {r.dish && <span className="text-xs text-amber font-medium">"{r.dish}"</span>}
+                  <span className="text-xs text-fg-muted">{[r.location, r.city].filter(Boolean).join(', ')}</span>
+                  {!r.active && (
+                    <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-red-100 text-red-600">Inactive</span>
+                  )}
                 </div>
                 {r.description && <p className="text-xs text-fg-dim mt-0.5 truncate">{r.description}</p>}
               </div>
@@ -3038,7 +3059,15 @@ const AdminRestaurantsTab = ({ adminKey }: { adminKey: string }) => {
                   <button onClick={() => openEdit(r)} className="p-2 text-fg-dim hover:text-amber hover:bg-amber/10 rounded-lg transition-colors">
                     <Pencil size={16} />
                   </button>
-                  <button onClick={() => setConfirmDelete(r.id)} className="p-2 text-fg-dim hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors">
+                  <button
+                    onClick={() => toggleActive(r.id, !r.active)}
+                    className={`text-xs px-3 py-1.5 rounded-lg font-semibold transition-colors ${
+                      r.active ? 'bg-red-50 text-red-600 hover:bg-red-100' : 'bg-green-50 text-green-700 hover:bg-green-100'
+                    }`}
+                  >
+                    {r.active ? 'Deactivate' : 'Activate'}
+                  </button>
+                  <button onClick={() => { setConfirmDelete(r.id); setDeleteError(''); }} className="p-2 text-fg-dim hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors">
                     <Trash2 size={16} />
                   </button>
                 </div>
@@ -3471,13 +3500,14 @@ function AppInner() {
 
         const [compRes, restRes] = await Promise.all([
           fetch(`/api/competitions/${data.competitionId}`).then((r) => r.json()),
-          fetch(`/api/competitions/${data.competitionId}/restaurants`).then((r) => r.json()),
+          // Fetch by id directly (not the active-only list) — a redeemed token already
+          // proves this diner has a real code, even if the restaurant has since been
+          // pulled from public browsing.
+          fetch(`/api/competitions/${data.competitionId}/restaurants/${data.restaurantId}`).then((r) => r.json()),
         ]);
 
         const competition: ApiCompetition = compRes.competition;
-        const restaurant: ApiRestaurant | undefined = (restRes.restaurants as ApiRestaurant[]).find(
-          (r) => r.id === data.restaurantId
-        );
+        const restaurant: ApiRestaurant | undefined = restRes.restaurant;
 
         if (!competition || !restaurant) {
           showToast('error', 'Could not load competition data.');

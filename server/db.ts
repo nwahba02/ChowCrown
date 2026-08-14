@@ -293,6 +293,13 @@ export const db = {
         return docToToken(result);
       });
     },
+
+    async existsForRestaurant(restaurantId: string): Promise<boolean> {
+      return withDb(async () => {
+        const count = await col('tokens').countDocuments({ restaurantId }, { limit: 1 });
+        return count > 0;
+      });
+    },
   },
 
   votes: {

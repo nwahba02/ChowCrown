@@ -34,6 +34,20 @@ router.get('/:id/restaurants', asyncRoute(async (req: Request, res: Response) =>
   res.json({ restaurants });
 }));
 
+// GET /api/competitions/:id/restaurants/:restaurantId — single restaurant, active or not.
+// Unlike the list route above (which only shows active restaurants for browsing), this
+// intentionally ignores `active` — it backs the post-QR-redeem lookup, where a diner has
+// already proven possession of a real code and a restaurant being pulled from public
+// listing shouldn't strand an outstanding printed code with a dead-end error.
+router.get('/:id/restaurants/:restaurantId', asyncRoute(async (req: Request, res: Response) => {
+  const restaurant = await db.restaurants.findById(req.params.restaurantId);
+  if (!restaurant || restaurant.competitionId !== req.params.id) {
+    res.status(404).json({ error: 'Restaurant not found' });
+    return;
+  }
+  res.json({ restaurant });
+}));
+
 type LeaderboardResult = { competitionId: string; restaurants: unknown[] };
 
 // GET /api/competitions/:id/results — leaderboard (cached 30 s)

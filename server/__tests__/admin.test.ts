@@ -7,6 +7,7 @@ vi.mock('../db.js', () => ({
   db: {
     competitions: { create: vi.fn(), listAll: vi.fn(), update: vi.fn(), findById: vi.fn() },
     restaurants:  { create: vi.fn(), listAll: vi.fn(), update: vi.fn(), remove: vi.fn() },
+    tokens:       { existsForRestaurant: vi.fn() },
     votes:        { getAll: vi.fn(), getByCompetition: vi.fn() },
     contacts:     { list: vi.fn() },
   },
@@ -136,13 +137,22 @@ describe('PATCH /api/admin/restaurants/:id', () => {
 });
 
 describe('DELETE /api/admin/restaurants/:id', () => {
+  it('returns 409 and does not delete when QR tokens already exist for the restaurant', async () => {
+    vi.mocked(db.tokens.existsForRestaurant).mockResolvedValue(true);
+    const res = await request.delete('/api/admin/restaurants/r1').set('x-admin-key', ADMIN_KEY);
+    expect(res.status).toBe(409);
+    expect(db.restaurants.remove).not.toHaveBeenCalled();
+  });
+
   it('returns 404 when nothing was deleted', async () => {
+    vi.mocked(db.tokens.existsForRestaurant).mockResolvedValue(false);
     vi.mocked(db.restaurants.remove).mockResolvedValue(false);
     const res = await request.delete('/api/admin/restaurants/missing').set('x-admin-key', ADMIN_KEY);
     expect(res.status).toBe(404);
   });
 
-  it('returns ok: true on successful delete', async () => {
+  it('returns ok: true on successful delete when no tokens exist', async () => {
+    vi.mocked(db.tokens.existsForRestaurant).mockResolvedValue(false);
     vi.mocked(db.restaurants.remove).mockResolvedValue(true);
     const res = await request.delete('/api/admin/restaurants/r1').set('x-admin-key', ADMIN_KEY);
     expect(res.status).toBe(200);

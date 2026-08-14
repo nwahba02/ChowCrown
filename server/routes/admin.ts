@@ -141,6 +141,15 @@ router.patch('/restaurants/:id', asyncRoute(async (req: Request, res: Response) 
 
 // DELETE /api/admin/restaurants/:id
 router.delete('/restaurants/:id', asyncRoute(async (req: Request, res: Response) => {
+  // Deleting a restaurant that already has QR tokens out in the world would orphan
+  // any codes diners haven't scanned yet, silently burning them on redeem with no
+  // way to vote. Block it — deactivate the restaurant instead.
+  const hasTokens = await db.tokens.existsForRestaurant(req.params.id);
+  if (hasTokens) {
+    res.status(409).json({ error: 'This restaurant has QR codes already generated and cannot be deleted. Deactivate it instead so any codes already printed still work.' });
+    return;
+  }
+
   const deleted = await db.restaurants.remove(req.params.id);
   if (!deleted) { res.status(404).json({ error: 'Restaurant not found' }); return; }
   res.json({ ok: true });

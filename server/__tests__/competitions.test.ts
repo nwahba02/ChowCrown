@@ -6,7 +6,7 @@ import competitionRoutes from '../routes/competitions.js';
 vi.mock('../db.js', () => ({
   db: {
     competitions: { list: vi.fn(), findById: vi.fn() },
-    restaurants:  { listByCompetition: vi.fn() },
+    restaurants:  { listByCompetition: vi.fn(), findById: vi.fn() },
     votes:        { getByCompetition: vi.fn() },
   },
 }));
@@ -77,6 +77,32 @@ describe('GET /api/competitions/:id/restaurants', () => {
     const res = await request.get('/api/competitions/c1/restaurants');
     expect(res.status).toBe(200);
     expect(res.body.restaurants).toHaveLength(1);
+  });
+});
+
+describe('GET /api/competitions/:id/restaurants/:restaurantId', () => {
+  const INACTIVE_RESTAURANT = {
+    id: 'r1', name: 'Burger Barn', dish: '', competitionId: 'c1',
+    location: 'Downtown', city: 'LA', description: '', image: '', active: false,
+  };
+
+  it('returns the restaurant even when inactive (post-redeem lookup must not filter by active)', async () => {
+    vi.mocked(db.restaurants.findById).mockResolvedValue(INACTIVE_RESTAURANT);
+    const res = await request.get('/api/competitions/c1/restaurants/r1');
+    expect(res.status).toBe(200);
+    expect(res.body.restaurant).toMatchObject({ id: 'r1', active: false });
+  });
+
+  it('returns 404 when the restaurant does not exist', async () => {
+    vi.mocked(db.restaurants.findById).mockResolvedValue(null);
+    const res = await request.get('/api/competitions/c1/restaurants/missing');
+    expect(res.status).toBe(404);
+  });
+
+  it('returns 404 when the restaurant belongs to a different competition', async () => {
+    vi.mocked(db.restaurants.findById).mockResolvedValue({ ...INACTIVE_RESTAURANT, competitionId: 'other' });
+    const res = await request.get('/api/competitions/c1/restaurants/r1');
+    expect(res.status).toBe(404);
   });
 });
 
