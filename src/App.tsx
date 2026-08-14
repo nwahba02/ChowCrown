@@ -79,10 +79,17 @@ const Navbar = () => {
   const isActive = (path: string) =>
     location.pathname === path || location.pathname.startsWith(path + '/');
 
+  // The home page opens on a full-bleed dark-scrimmed hero photo — let the navbar float
+  // transparent over it for an immersive entrance, then solidify once the user scrolls
+  // past it (or on any other page, which never has that hero underneath).
+  const overHero = location.pathname === '/' && !scrolled && !isOpen;
+
   return (
     <nav
       aria-label="Main navigation"
-      className="fixed top-0 left-0 right-0 z-50 safe-top bg-page nav-border"
+      className={`fixed top-0 left-0 right-0 z-50 safe-top transition-[background-color,box-shadow] duration-300 ${
+        overHero ? 'bg-transparent' : 'bg-page nav-border'
+      }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-[1fr_auto_1fr] items-center h-[68px]">
@@ -96,7 +103,7 @@ const Navbar = () => {
             <div className="w-[30px] h-[30px] rounded-[8px] bg-amber flex items-center justify-center">
               <Crown size={14} className="text-page" strokeWidth={2.5} />
             </div>
-            <span className="text-[17px] font-display font-bold tracking-tight text-fg">
+            <span className={`text-[17px] font-display font-bold tracking-tight transition-colors duration-300 ${overHero ? 'text-white' : 'text-fg'}`}>
               Chow Crown
             </span>
           </Link>
@@ -110,7 +117,9 @@ const Navbar = () => {
                 className={`px-4 py-1.5 text-[11.5px] font-bold uppercase tracking-widest transition-colors rounded-full ${
                   isActive(item.path)
                     ? 'text-amber border border-amber'
-                    : 'text-fg-muted hover:text-fg border border-transparent'
+                    : overHero
+                      ? 'text-white/75 hover:text-white border border-transparent'
+                      : 'text-fg-muted hover:text-fg border border-transparent'
                 }`}
               >
                 {item.label}
@@ -128,7 +137,9 @@ const Navbar = () => {
             </button>
             <button
               onClick={() => setIsOpen(!isOpen)}
-              className="flex md:hidden w-9 h-9 items-center justify-center rounded-lg text-fg-muted hover:text-fg hover:bg-black/[0.05] transition-colors"
+              className={`flex md:hidden w-9 h-9 items-center justify-center rounded-lg transition-colors ${
+                overHero ? 'text-white hover:bg-white/10' : 'text-fg-muted hover:text-fg hover:bg-black/[0.05]'
+              }`}
             >
               {isOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
@@ -241,6 +252,15 @@ const Footer = () => (
 // --- Landing Page ---
 type ApiStats = { competitions: number; restaurants: number; votes: number; cities: number };
 
+// Marketing showcase data for categories not yet live — shared between the landing
+// page's "Competitions" preview and the full competitions listing's "Coming Soon" strip.
+const SHOWCASE_COMPETITIONS = [
+  { name: 'Burger Crown', category: 'Burgers', image: 'https://images.pexels.com/photos/10761390/pexels-photo-10761390.jpeg?auto=compress&cs=tinysrgb&w=1600', status: 'live' as const },
+  { name: 'Pizza Crown', category: 'Pizza', image: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=800&q=80', status: 'soon' as const, eta: 'Q3 2026' },
+  { name: 'Taco Crown', category: 'Tacos', image: 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=800&q=80', status: 'soon' as const, eta: 'Q4 2026' },
+  { name: 'Dessert Crown', category: 'Desserts', image: 'https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=800&q=80', status: 'soon' as const, eta: 'Q4 2026' },
+];
+
 function formatCount(n: number): string {
   if (n === 0) return '—';
   if (n >= 10_000) return `${Math.floor(n / 1_000)}K+`;
@@ -272,18 +292,11 @@ const LandingPage = ({ setActivePage }: { setActivePage: (p: string) => void }) 
     }
   }, []);
 
-  const showcaseComps = [
-    { name: 'Burger Crown', category: 'Burgers', image: 'https://images.pexels.com/photos/10761390/pexels-photo-10761390.jpeg?auto=compress&cs=tinysrgb&w=1600', status: 'live' as const },
-    { name: 'Pizza Crown', category: 'Pizza', image: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=800&q=80', status: 'soon' as const, eta: 'Q3 2026' },
-    { name: 'Taco Crown', category: 'Tacos', image: 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=800&q=80', status: 'soon' as const, eta: 'Q4 2026' },
-    { name: 'Dessert Crown', category: 'Desserts', image: 'https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=800&q=80', status: 'soon' as const, eta: 'Q4 2026' },
-  ];
-
   const steps = [
     { number: '01', icon: Search,   title: 'Find a Competition', desc: 'Browse active competitions in your city and pick the category that excites you.',    accent: 'amber' as const },
     { number: '02', icon: Utensils, title: 'Dine & Experience',  desc: 'Visit a participating restaurant and order the featured competition dish.',          accent: 'flame' as const },
     { number: '03', icon: QrCode,   title: 'Scan Your QR Code',  desc: 'Scan the QR code from your card to unlock verified voting access.',                  accent: 'live'  as const },
-    { number: '04', icon: BarChart3,title: 'Rate & Crown',       desc: 'Score the dish across multiple criteria. Your vote shapes the live leaderboard.',          accent: 'amber' as const },
+    { number: '04', icon: BarChart3,title: 'Rate & Crown',       desc: 'Score the dish across multiple criteria. Every vote counts toward who takes the crown.',   accent: 'amber' as const },
   ];
 
   const accentOklch = { amber: '0.764 0.157 65.8', flame: '0.655 0.183 43.1', live: '0.842 0.168 90.4' };
@@ -302,8 +315,8 @@ const LandingPage = ({ setActivePage }: { setActivePage: (p: string) => void }) 
     { value: '—', label: 'Competitions' },
   ];
 
-  const liveComp = showcaseComps.find(c => c.status === 'live')!;
-  const upcomingComps = showcaseComps.filter(c => c.status === 'soon');
+  const liveComp = SHOWCASE_COMPETITIONS.find(c => c.status === 'live')!;
+  const upcomingComps = SHOWCASE_COMPETITIONS.filter(c => c.status === 'soon');
 
   return (
     <div>
@@ -321,7 +334,9 @@ const LandingPage = ({ setActivePage }: { setActivePage: (p: string) => void }) 
           />
           {/* Brand orange multiply — shifts yellow tones toward #F15A29 */}
           <div className="absolute inset-0" style={{ backgroundColor: 'oklch(0.661 0.196 37 / 0.35)', mixBlendMode: 'multiply' }} />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/40 to-black/60" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/72 via-black/55 to-black/72" />
+          {/* Extra darkening behind the left-aligned headline column, strongest at top-left */}
+          <div className="absolute inset-0 bg-gradient-to-r from-black/45 via-black/10 to-transparent" />
         </div>
 
         {/* Content */}
@@ -336,7 +351,7 @@ const LandingPage = ({ setActivePage }: { setActivePage: (p: string) => void }) 
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.7, delay: i * 0.11, ease: [0.16, 1, 0.3, 1] }}
                 className="font-display font-bold leading-[0.88] tracking-[-0.03em] text-white"
-                style={{ fontSize: 'clamp(3.8rem, 10vw, 8.5rem)', textShadow: '0 2px 24px rgba(0,0,0,0.55)' }}
+                style={{ fontSize: 'clamp(3.8rem, 10vw, 8.5rem)', textShadow: '0 1px 2px rgba(0,0,0,0.9), 0 4px 32px rgba(0,0,0,0.65)' }}
               >
                 {line}
               </motion.p>
@@ -369,6 +384,34 @@ const LandingPage = ({ setActivePage }: { setActivePage: (p: string) => void }) 
 
       </section>
 
+      {/* ─── Live Stats Strip ─── */}
+      <section className="bg-page border-b border-black/[0.07]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-12">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-y-8 gap-x-6">
+            {stats.map((s, i) => (
+              <motion.div
+                key={s.label}
+                initial={{ opacity: 0, y: 12 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.5 }}
+                transition={{ duration: 0.4, delay: i * 0.07 }}
+                className="text-center md:text-left md:border-l md:border-black/[0.08] md:pl-6 first:md:border-0 first:md:pl-0"
+              >
+                <p
+                  className="font-display font-bold text-fg leading-none"
+                  style={{ fontSize: 'clamp(1.75rem, 4vw, 2.5rem)' }}
+                >
+                  {s.value}
+                </p>
+                <p className="text-fg-muted text-[11px] md:text-xs font-semibold uppercase tracking-widest mt-2">
+                  {s.label}
+                </p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ─── Why Different: numbered callout list ─── */}
       <section className="py-24 md:py-32 bg-section texture-confetti">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -397,7 +440,7 @@ const LandingPage = ({ setActivePage }: { setActivePage: (p: string) => void }) 
             <div className="divide-y divide-black/[0.07]">
               {[
                 { icon: ShieldCheck, title: 'Verified Votes Only', desc: 'Diners scan a QR code from their card before voting. No visit, no vote. Results you can actually trust.', accent: 'amber' as const, n: '01' },
-                { icon: TrendingUp,  title: 'Live Rankings',       desc: 'Leaderboards update in real time. Watch restaurants rise and fall as votes come in throughout the competition.', accent: 'live' as const, n: '02' },
+                { icon: TrendingUp,  title: 'Live Vote Count',     desc: "Every vote is tallied the moment it's cast. Standings stay under wraps until the competition ends, then the crown is revealed all at once.", accent: 'live' as const, n: '02' },
                 { icon: Users,       title: 'Community Decided',   desc: 'No critics, no algorithms, no sponsored placements. The crowd picks the crown. Every vote carries equal weight.', accent: 'flame' as const, n: '03' },
               ].map((f, i) => (
                 <motion.div
@@ -884,6 +927,45 @@ const CompetitionsPage = () => {
             <p className="text-sm text-fg-dim max-w-sm mx-auto">
               Check back soon. Competitions are coming to your city.
             </p>
+          </div>
+        )}
+
+        {status === 'loaded' && (
+          <div className="mt-16 md:mt-20 pt-12 border-t border-black/[0.07]">
+            <div className="flex items-center gap-2 mb-8">
+              <Flame size={16} className="text-flame" />
+              <h2 className="text-sm font-bold uppercase tracking-widest text-fg-muted">More Crowns Coming</h2>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 md:gap-5">
+              {SHOWCASE_COMPETITIONS.filter((c) => c.status === 'soon').map((comp, i) => (
+                <motion.div
+                  key={comp.name}
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.3 }}
+                  transition={{ duration: 0.4, delay: i * 0.08 }}
+                  className="rounded-2xl overflow-hidden border border-black/[0.06] bg-card"
+                >
+                  <div className="relative aspect-[4/3] overflow-hidden">
+                    <img
+                      src={comp.image}
+                      alt={comp.name}
+                      className="w-full h-full object-cover blur-sm scale-105"
+                      loading="lazy"
+                    />
+                    <div className="absolute inset-0" style={{ backgroundColor: 'rgb(128 128 128 / 0.6)', mixBlendMode: 'color' }} />
+                  </div>
+                  <div className="px-3.5 py-3 md:px-4 md:py-3.5">
+                    <div className="flex items-center justify-between mb-1">
+                      <p className="text-amber text-[10px] md:text-[11px] font-bold uppercase tracking-widest">{comp.category}</p>
+                      <span className="text-fg-dim text-[10px] font-semibold uppercase tracking-wide">Soon</span>
+                    </div>
+                    <h3 className="font-bold text-fg leading-tight text-sm md:text-base">{comp.name}</h3>
+                    {'eta' in comp && <p className="text-fg-dim text-xs font-medium mt-0.5">{comp.eta}</p>}
+                  </div>
+                </motion.div>
+              ))}
+            </div>
           </div>
         )}
       </div>
@@ -1502,6 +1584,7 @@ const VotingContent = ({
   });
   const [comment, setComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
   const criteria = [
     { id: 'first_impressions', label: 'First Impressions' },
@@ -1549,9 +1632,49 @@ const VotingContent = ({
     }
 
     setIsSubmitting(false);
-    showToast('success', 'Your vote has been submitted!');
-    onVoteSuccess();
+    setSubmitted(true);
   };
+
+  if (submitted) {
+    return (
+      <div className="pt-16 md:pt-24 pb-24 min-h-screen flex items-center">
+        <div className="max-w-lg mx-auto px-4 sm:px-6 w-full text-center">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.85 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.5, ease: [0.34, 1.56, 0.64, 1] }}
+            className="relative rounded-3xl border border-black/[0.07] bg-card texture-confetti overflow-hidden px-6 py-14 sm:py-16"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: -10, rotate: -8 }}
+              animate={{ opacity: 1, y: 0, rotate: 0 }}
+              transition={{ duration: 0.5, delay: 0.15, ease: [0.34, 1.56, 0.64, 1] }}
+              className="w-16 h-16 rounded-2xl bg-amber flex items-center justify-center mx-auto mb-6 shadow-lg"
+            >
+              <Crown size={30} className="text-page" strokeWidth={2.5} />
+            </motion.div>
+
+            <h1
+              className="font-display font-bold text-fg tracking-tight leading-none mb-3"
+              style={{ fontSize: 'clamp(1.75rem, 5vw, 2.5rem)' }}
+            >
+              Vote Locked In!
+            </h1>
+            <p className="text-fg-muted text-sm md:text-base mb-8 max-w-xs mx-auto">
+              You gave <span className="font-bold text-fg">{restaurant.name}</span> a score of{' '}
+              <span className="font-bold text-amber">{totalScore.toFixed(1)}/10</span>. Your verified vote just moved the crown.
+            </p>
+
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+              <Button onClick={onVoteSuccess} variant="primary" size="lg">
+                Browse Other Competitions
+              </Button>
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="pt-16 md:pt-24 pb-24 min-h-screen">
@@ -1758,13 +1881,13 @@ const AboutPage = ({ setActivePage }: { setActivePage: (p: string) => void }) =>
               num: '01',
               icon: ShieldCheck,
               title: 'Verified Votes Only',
-              desc: 'Every vote requires a QR scan at the restaurant. No visit, no vote. No fake reviews, no anonymous trolls — just real diners.',
+              desc: 'Every vote requires a QR scan at the restaurant. No visit, no vote. No fake reviews, no anonymous trolls, just real diners.',
             },
             {
               num: '02',
               icon: BarChart3,
               title: 'Multi-Criteria Scoring',
-              desc: 'Diners rate across flavour, presentation, value and more. Restaurants get real feedback, not just a single number.',
+              desc: 'Diners rate across flavor, presentation, value and more. Restaurants get real feedback, not just a single number.',
             },
             {
               num: '03',
@@ -1820,7 +1943,7 @@ const AboutPage = ({ setActivePage }: { setActivePage: (p: string) => void }) =>
                 </p>
               </div>
               <div className="flex items-center gap-2.5 mt-8">
-                <p className="text-sm text-fg-muted font-medium">Founded 2026 — Los Angeles, CA</p>
+                <p className="text-sm text-fg-muted font-medium">Founded 2026 · Los Angeles, CA</p>
               </div>
             </motion.div>
 
@@ -2054,7 +2177,7 @@ const PrivacyPolicyPage = () => {
     {
       title: 'Information We Collect',
       body: [
-        'When you use Chow Crown, we collect information you provide directly — such as your name, email address, and phone number when you submit a contact form or sign up for competition updates.',
+        'When you use Chow Crown, we collect information you provide directly, such as your name, email address, and phone number when you submit a contact form or sign up for competition updates.',
         'When you vote in a competition, we collect your vote submission along with the token issued at the restaurant (generated when your server scans a QR code). This token records that a real diner visit occurred; it does not store your identity unless you provide it voluntarily.',
         'We also collect standard server logs including IP address, browser type, and pages visited. These are used solely for security and operational purposes.',
       ],
@@ -2062,7 +2185,7 @@ const PrivacyPolicyPage = () => {
     {
       title: 'How We Use Your Information',
       body: [
-        'Vote data is used exclusively to compute competition standings and update live leaderboards. We never sell or license individual vote records.',
+        'Vote data is used exclusively to compute competition standings and reveal results when each competition ends. We never sell or license individual vote records.',
         'Contact form submissions are used to respond to your inquiry. We do not add you to marketing lists without your explicit consent.',
         'Aggregate, anonymised statistics (e.g. total votes cast, number of participating restaurants) may be published publicly on the platform.',
       ],
@@ -2071,7 +2194,7 @@ const PrivacyPolicyPage = () => {
       title: 'Sharing & Disclosure',
       body: [
         'We do not sell, trade, or rent your personal information to third parties.',
-        'Restaurant partners receive only aggregate competition results — not individual voter identities or contact details.',
+        'Restaurant partners receive only aggregate competition results, not individual voter identities or contact details.',
         'We may disclose information when required by law, court order, or to protect the rights and safety of Chow Crown, our users, or the public.',
       ],
     },
@@ -2131,7 +2254,7 @@ const PrivacyPolicyPage = () => {
           </h1>
           <p className="text-fg-dim text-sm">Last updated: June 2026</p>
           <p className="text-fg-muted text-base md:text-lg leading-relaxed mt-6 max-w-2xl">
-            Chow Crown is built on trust — between diners, restaurants, and us. This policy explains what data we collect, why we collect it, and how we protect it.
+            Chow Crown is built on trust: between diners, restaurants, and us. This policy explains what data we collect, why we collect it, and how we protect it.
           </p>
         </motion.div>
       </section>
@@ -2175,14 +2298,14 @@ const TermsOfServicePage = () => {
       title: 'Eligibility',
       body: [
         'You must be at least 13 years of age to use Chow Crown. By using the Platform you represent that you meet this requirement.',
-        'If you are using the Platform on behalf of a business or organisation, you represent that you have the authority to bind that entity to these Terms.',
+        'If you are using the Platform on behalf of a business or organization, you represent that you have the authority to bind that entity to these Terms.',
       ],
     },
     {
       title: 'The Voting System',
       body: [
         'Chow Crown operates a verified voting system. To cast a vote in a competition, you must scan a QR code issued by a participating restaurant at the time of your visit. Each token may only be used once.',
-        'Votes are intended to reflect genuine dining experiences. Any attempt to generate, copy, share, or otherwise misuse vote tokens — or to automate, script, or otherwise manipulate vote counts — is strictly prohibited and may result in permanent disqualification from the Platform.',
+        'Votes are intended to reflect genuine dining experiences. Any attempt to generate, copy, share, or otherwise misuse vote tokens, or to automate, script, or otherwise manipulate vote counts, is strictly prohibited and may result in permanent disqualification from the Platform.',
         'Chow Crown reserves the right to invalidate votes, disqualify entries, or remove competition results at its sole discretion if it determines that manipulation has occurred.',
       ],
     },
@@ -2197,15 +2320,15 @@ const TermsOfServicePage = () => {
     {
       title: 'Intellectual Property',
       body: [
-        'All content on the Platform — including the Chow Crown name, crown logo, design, copy, and software — is owned by Chow Crown Inc. and protected by applicable intellectual property laws.',
+        'All content on the Platform, including the Chow Crown name, crown logo, design, copy, and software, is owned by Chow Crown Inc. and protected by applicable intellectual property laws.',
         'You may not reproduce, distribute, or create derivative works from any Platform content without our express written permission.',
-        'User-submitted content (such as contact form messages) remains yours, but by submitting it you grant Chow Crown a limited licence to use it to respond to your inquiry.',
+        'User-submitted content (such as contact form messages) remains yours, but by submitting it you grant Chow Crown a limited license to use it to respond to your inquiry.',
       ],
     },
     {
       title: 'Prohibited Conduct',
       body: [
-        'You agree not to: (a) use the Platform for any unlawful purpose; (b) attempt to gain unauthorised access to any part of the Platform or its backend systems; (c) interfere with or disrupt the integrity or performance of the Platform; (d) scrape, crawl, or systematically extract data from the Platform without permission; (e) impersonate any person or entity.',
+        'You agree not to: (a) use the Platform for any unlawful purpose; (b) attempt to gain unauthorized access to any part of the Platform or its backend systems; (c) interfere with or disrupt the integrity or performance of the Platform; (d) scrape, crawl, or systematically extract data from the Platform without permission; (e) impersonate any person or entity.',
       ],
     },
     {
@@ -2299,10 +2422,10 @@ const CookiePolicyPage = () => {
     {
       title: 'Cookies We Use',
       body: [
-        'Strictly Necessary — These are required for the Platform to function. They include a session flag that tracks your current page state and a one-time-use vote token that prevents duplicate submissions after you scan a restaurant QR code. You cannot opt out of these without disabling the site entirely.',
-        'Functional — We store lightweight preferences (such as whether you have dismissed an in-app notice) to improve your experience across visits. No personally identifiable information is stored in these.',
-        'Analytics — We do not currently use any third-party analytics cookies (e.g. Google Analytics). If we introduce them in the future, this policy will be updated and you will be asked for consent.',
-        'Advertising — We do not use advertising or tracking cookies. No data from Chow Crown is shared with ad networks.',
+        'Strictly Necessary: these are required for the Platform to function. They include a session flag that tracks your current page state and a one-time-use vote token that prevents duplicate submissions after you scan a restaurant QR code. You cannot opt out of these without disabling the site entirely.',
+        'Functional: we store lightweight preferences (such as whether you have dismissed an in-app notice) to improve your experience across visits. No personally identifiable information is stored in these.',
+        'Analytics: we do not currently use any third-party analytics cookies (e.g. Google Analytics). If we introduce them in the future, this policy will be updated and you will be asked for consent.',
+        'Advertising: we do not use advertising or tracking cookies. No data from Chow Crown is shared with ad networks.',
       ],
     },
     {
@@ -2314,16 +2437,16 @@ const CookiePolicyPage = () => {
     {
       title: 'How Long Cookies Last',
       body: [
-        'Session cookies — deleted automatically when you close your browser tab.',
-        'Functional preference cookies — expire after 90 days.',
-        'Vote tokens stored in sessionStorage — cleared when the browser tab is closed.',
+        'Session cookies: deleted automatically when you close your browser tab.',
+        'Functional preference cookies: expire after 90 days.',
+        'Vote tokens stored in sessionStorage: cleared when the browser tab is closed.',
       ],
     },
     {
       title: 'Managing Cookies',
       body: [
         'You can control and delete cookies through your browser settings. Most browsers allow you to refuse new cookies, delete existing cookies, or be notified when a new cookie is set.',
-        'Please note that disabling strictly necessary cookies will prevent core features — such as voting — from working correctly.',
+        'Please note that disabling strictly necessary cookies will prevent core features, such as voting, from working correctly.',
         'For guidance on managing cookies in your specific browser, visit the browser\'s help documentation or a resource like www.allaboutcookies.org.',
       ],
     },
@@ -2404,7 +2527,7 @@ const AccessibilityPage = () => {
     {
       title: 'Keyboard Navigation',
       body: [
-        'All interactive elements on Chow Crown — including navigation, forms, buttons, and voting flows — are fully accessible via keyboard alone.',
+        'All interactive elements on Chow Crown, including navigation, forms, buttons, and voting flows, are fully accessible via keyboard alone.',
         'Focus states are clearly visible on all interactive elements. You can use Tab to move forward through the page, Shift+Tab to move backward, Enter or Space to activate buttons and links, and Escape to close modals or overlays.',
       ],
     },
@@ -2412,14 +2535,14 @@ const AccessibilityPage = () => {
       title: 'Screen Reader Support',
       body: [
         'We use semantic HTML throughout the platform so that screen readers can accurately convey the structure and purpose of each page.',
-        'Images and icons include descriptive alt text or aria-label attributes. Dynamic content updates — such as live leaderboard changes and toast notifications — are announced appropriately.',
+        'Images and icons include descriptive alt text or aria-label attributes. Dynamic content updates, such as vote confirmations and toast notifications, are announced appropriately.',
       ],
     },
     {
-      title: 'Colour & Contrast',
+      title: 'Color & Contrast',
       body: [
         'Text and interactive elements are designed to meet WCAG AA contrast ratio requirements (4.5:1 for normal text, 3:1 for large text).',
-        'We do not rely on colour alone to convey meaning. Status indicators such as "Live Now" badges include text labels in addition to colour.',
+        'We do not rely on color alone to convey meaning. Status indicators such as "Live Now" badges include text labels in addition to color.',
       ],
     },
     {
@@ -2432,14 +2555,14 @@ const AccessibilityPage = () => {
     {
       title: 'Motion & Animation',
       body: [
-        'Chow Crown uses subtle animations throughout the interface. If you have enabled the "Reduce Motion" preference in your operating system, our animations will be minimised or disabled automatically via the prefers-reduced-motion media query.',
+        'Chow Crown uses subtle animations throughout the interface. If you have enabled the "Reduce Motion" preference in your operating system, our animations will be minimized or disabled automatically via the prefers-reduced-motion media query.',
       ],
     },
     {
       title: 'Known Limitations',
       body: [
         'We are aware that some older content and third-party embedded elements may not yet fully meet our accessibility standards. We are actively working to address these gaps.',
-        'If you encounter a specific barrier that is preventing you from using any part of Chow Crown, please contact us and we will prioritise a fix.',
+        'If you encounter a specific barrier that is preventing you from using any part of Chow Crown, please contact us and we will prioritize a fix.',
       ],
     },
     {
@@ -2471,7 +2594,7 @@ const AccessibilityPage = () => {
           </h1>
           <p className="text-fg-dim text-sm">Last updated: June 2026</p>
           <p className="text-fg-muted text-base md:text-lg leading-relaxed mt-6 max-w-2xl">
-            Chow Crown believes great food is for everyone — and so is our platform. Here is how we work to make it accessible to all.
+            Chow Crown believes great food is for everyone, and so is our platform. Here is how we work to make it accessible to all.
           </p>
         </motion.div>
       </section>
@@ -2557,7 +2680,7 @@ const JoinPage = ({ setActivePage }: { setActivePage: (p: string) => void }) => 
               {[
                 { title: 'Drive Foot Traffic', desc: 'Competitions bring thousands of motivated diners to your door over a 4-week period.' },
                 { title: 'Verified Feedback', desc: 'Every vote comes from someone who actually ate your food. No bots, no fakes.' },
-                { title: 'Real-Time Standings', desc: 'Track how you stack up against competitors with live data you can act on.' },
+                { title: 'Detailed Results', desc: 'Get a full breakdown of your scores across every rating category once the competition wraps.' },
                 { title: 'Win the Crown', desc: 'Winners get featured across our platform, social channels, and local press coverage.' },
               ].map((item, i) => (
                 <div key={i} className="flex gap-4">
@@ -2585,7 +2708,7 @@ const JoinPage = ({ setActivePage }: { setActivePage: (p: string) => void }) => 
               {[
                 { icon: Utensils, label: 'Select Your Dish', desc: 'Choose the signature dish you want to enter into competition.' },
                 { icon: QrCode, label: 'Get Your QR Codes', desc: 'We provide table-ready QR codes so diners can scan and vote on-site.' },
-                { icon: BarChart3, label: 'Watch the Votes', desc: 'Track your scores across multiple rating categories in your restaurant dashboard.' },
+                { icon: BarChart3, label: 'Get Your Results', desc: 'See detailed scores across every rating category once the competition ends.' },
                 { icon: Trophy, label: 'Claim the Crown', desc: 'Top-scoring restaurants are crowned winners at the end of each quarter.' },
               ].map((step, i) => (
                 <div key={i} className="flex items-start gap-4 bg-card rounded-xl border border-black/[0.07] p-4">
@@ -2614,7 +2737,7 @@ const JoinPage = ({ setActivePage }: { setActivePage: (p: string) => void }) => 
             className="max-w-xl mb-8"
           >
             <p className="text-xs font-semibold text-amber uppercase tracking-widest mb-3">Now Accepting</p>
-            <h2 className="text-2xl md:text-3xl font-bold tracking-tight">Q2 2026 Applications</h2>
+            <h2 className="text-2xl md:text-3xl font-bold tracking-tight">Q4 2026 Applications</h2>
             <p className="text-sm text-fg-muted mt-2">Spots are limited per category per city.</p>
           </motion.div>
 
@@ -3223,7 +3346,9 @@ const AdminVotesTab = ({ adminKey }: { adminKey: string }) => {
                         const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
                         return (
                           <tr key={v.id} className="hover:bg-section/60 transition-colors">
-                            <td className="px-5 py-3 font-medium text-fg">{restMap[v.restaurantId]?.name ?? v.restaurantId}</td>
+                            <td className="px-5 py-3 font-medium text-fg">
+                              {restMap[v.restaurantId]?.name ?? <span className="italic text-fg-dim">Deleted restaurant</span>}
+                            </td>
                             <td className="px-5 py-3 text-xs text-fg-muted">
                               {Object.entries(v.scores).map(([k, val]) => `${k}: ${val}`).join(' · ')}
                             </td>
@@ -3349,7 +3474,7 @@ const AdminTokensTab = ({ adminKey }: { adminKey: string }) => {
         <select className={fieldClass} value={compId} onChange={(e) => setCompId(e.target.value)}>
           <option value="">Select a competition…</option>
           {competitions.map((c) => (
-            <option key={c.id} value={c.id}>{c.title} — {c.city} {c.quarter}</option>
+            <option key={c.id} value={c.id}>{c.title} · {c.city} {c.quarter}</option>
           ))}
         </select>
       </div>
