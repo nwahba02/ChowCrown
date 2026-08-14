@@ -25,6 +25,7 @@ import {
   AlertCircle,
   Plus,
   Trash2,
+  Pencil,
   Lock,
   Eye,
   EyeOff,
@@ -2796,6 +2797,10 @@ const AdminRestaurantsTab = ({ adminKey }: { adminKey: string }) => {
   const [adding, setAdding] = useState(false);
   const [formError, setFormError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [editing, setEditing] = useState<ApiRestaurant | null>(null);
+  const [editForm, setEditForm] = useState({ name: '', dish: '', location: '', city: '', description: '', image: '' });
+  const [saving, setSaving] = useState(false);
+  const [editError, setEditError] = useState('');
 
   const h = useCallback(() => ({ 'Content-Type': 'application/json', 'x-admin-key': adminKey }), [adminKey]);
 
@@ -2848,6 +2853,36 @@ const AdminRestaurantsTab = ({ adminKey }: { adminKey: string }) => {
     await fetch(`/api/admin/restaurants/${id}`, { method: 'DELETE', headers: h() });
     setRestaurants((prev) => prev.filter((r) => r.id !== id));
     setConfirmDelete(null);
+  };
+
+  const openEdit = (r: ApiRestaurant) => {
+    setEditing(r);
+    setEditForm({
+      name: r.name, dish: r.dish, location: r.location,
+      city: r.city, description: r.description, image: r.image,
+    });
+    setEditError('');
+  };
+
+  const saveEdit = async () => {
+    if (!editing) return;
+    if (!editForm.name || !editForm.location) { setEditError('Name and location are required.'); return; }
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/admin/restaurants/${editing.id}`, {
+        method: 'PATCH', headers: h(), body: JSON.stringify(editForm),
+      });
+      if (res.ok) {
+        const d = await res.json();
+        setRestaurants((prev) => prev.map((r) => r.id === editing.id ? d.restaurant : r));
+        setEditing(null);
+      } else {
+        const d = await res.json();
+        setEditError(d.error ?? 'Failed to save.');
+      }
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -2921,12 +2956,57 @@ const AdminRestaurantsTab = ({ adminKey }: { adminKey: string }) => {
                   <button onClick={() => setConfirmDelete(null)} className="text-xs bg-section text-fg-muted px-3 py-1.5 rounded-lg font-semibold hover:bg-black/[0.07] transition-colors">No</button>
                 </div>
               ) : (
-                <button onClick={() => setConfirmDelete(r.id)} className="p-2 text-fg-dim hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors shrink-0">
-                  <Trash2 size={16} />
-                </button>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button onClick={() => openEdit(r)} className="p-2 text-fg-dim hover:text-amber hover:bg-amber/10 rounded-lg transition-colors">
+                    <Pencil size={16} />
+                  </button>
+                  <button onClick={() => setConfirmDelete(r.id)} className="p-2 text-fg-dim hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors">
+                    <Trash2 size={16} />
+                  </button>
+                </div>
               )}
             </div>
           ))}
+        </div>
+      )}
+
+      {editing && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-overlay/80 backdrop-blur-sm" onClick={() => setEditing(null)} />
+          <div className="relative bg-card rounded-3xl p-8 w-full max-w-lg shadow-xl max-h-[90vh] overflow-y-auto">
+            <h2 className="text-xl font-black uppercase italic mb-6">Edit Restaurant</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-fg-muted mb-1.5">Restaurant Name</label>
+                <input value={editForm.name} onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))} className="w-full bg-section border border-black/[0.10] rounded-xl px-4 py-2.5 text-fg placeholder:text-fg-muted focus:border-amber outline-none" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-fg-muted mb-1.5">Competition Dish</label>
+                <input value={editForm.dish} onChange={(e) => setEditForm((f) => ({ ...f, dish: e.target.value }))} className="w-full bg-section border border-black/[0.10] rounded-xl px-4 py-2.5 text-fg placeholder:text-fg-muted focus:border-amber outline-none" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-fg-muted mb-1.5">Location</label>
+                <input value={editForm.location} onChange={(e) => setEditForm((f) => ({ ...f, location: e.target.value }))} className="w-full bg-section border border-black/[0.10] rounded-xl px-4 py-2.5 text-fg placeholder:text-fg-muted focus:border-amber outline-none" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-fg-muted mb-1.5">City</label>
+                <input value={editForm.city} onChange={(e) => setEditForm((f) => ({ ...f, city: e.target.value }))} className="w-full bg-section border border-black/[0.10] rounded-xl px-4 py-2.5 text-fg placeholder:text-fg-muted focus:border-amber outline-none" />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-fg-muted mb-1.5">Dish Image URL</label>
+                <input value={editForm.image} onChange={(e) => setEditForm((f) => ({ ...f, image: e.target.value }))} className="w-full bg-section border border-black/[0.10] rounded-xl px-4 py-2.5 text-fg placeholder:text-fg-muted focus:border-amber outline-none" />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-fg-muted mb-1.5">Description</label>
+                <textarea value={editForm.description} onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))} rows={2} className="w-full bg-section border border-black/[0.10] rounded-xl px-4 py-2.5 text-fg placeholder:text-fg-muted focus:border-amber outline-none resize-none" />
+              </div>
+            </div>
+            {editError && <p className="text-sm text-red-500 mt-3">{editError}</p>}
+            <div className="flex gap-3 pt-5">
+              <Button fullWidth loading={saving} onClick={saveEdit}>Save Changes</Button>
+              <Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
+            </div>
+          </div>
         </div>
       )}
     </div>

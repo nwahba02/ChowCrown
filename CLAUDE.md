@@ -80,7 +80,7 @@ server/
 
 **Admin protection:** All `/api/admin/*` routes and token-generation endpoints check `x-admin-key` header against `ADMIN_KEY` env var. In production (`NODE_ENV=production`), `ADMIN_KEY` is **required** — the server refuses to start without it.
 
-**Restaurant fields:** `name`, `dish`, `location` (neighborhood/address), `city`, `description` (short blurb about the dish), `image` (plain URL string — no upload pipeline exists; the admin pastes a link to an already-hosted photo), `competitionId`, `active`. The admin UI (`AdminRestaurantsTab` in `src/App.tsx`) only supports **add and delete** — there is no in-place edit form, even though `PATCH /api/admin/restaurants/:id` supports partial updates to every field.
+**Restaurant fields:** `name`, `dish`, `location` (neighborhood/address), `city`, `description` (short blurb about the dish), `image` (plain URL string — no upload pipeline exists; the admin pastes a link to an already-hosted photo), `competitionId`, `active`. The admin UI (`AdminRestaurantsTab` in `src/App.tsx`) supports add, edit, and delete — the edit modal (pencil icon on each row) PATCHes all fields at once via `PATCH /api/admin/restaurants/:id`.
 
 **Contact form:** `POST /api/contact` saves the submission to MongoDB then fires a Resend notification email as a background task (fire-and-forget with `.catch()` logging). The HTTP response is sent immediately after the DB write — the email must not block the request because Railway blocks outbound SMTP. Recipient is hardcoded to `thechowcrown@gmail.com` in `server/routes/contact.ts`. If `RESEND_API_KEY` is unset, the email is silently skipped (warning logged) — the DB write still succeeds.
 
