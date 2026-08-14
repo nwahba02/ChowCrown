@@ -3262,6 +3262,9 @@ const AdminTokensTab = ({ adminKey }: { adminKey: string }) => {
   const [generatedUrl, setGeneratedUrl] = useState('');
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
+  const [sheetCount, setSheetCount] = useState(40);
+  const [sheetLoading, setSheetLoading] = useState(false);
+  const [sheetError, setSheetError] = useState('');
 
   const h = useCallback(() => ({ 'Content-Type': 'application/json', 'x-admin-key': adminKey }), [adminKey]);
 
@@ -3305,6 +3308,31 @@ const AdminTokensTab = ({ adminKey }: { adminKey: string }) => {
     navigator.clipboard.writeText(generatedUrl);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const generateSheet = async () => {
+    setSheetError('');
+    if (!compId || !restId) { setSheetError('Select a competition and restaurant first.'); return; }
+    const n = Math.min(Math.max(1, Number(sheetCount) || 1), 500);
+    setSheetLoading(true);
+    try {
+      const res = await fetch('/api/tokens/generate-sheet', {
+        method: 'POST',
+        headers: h(),
+        body: JSON.stringify({ competitionId: compId, restaurantId: restId, count: n }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error ?? 'Failed to generate print sheet');
+      }
+      const html = await res.text();
+      const blobUrl = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+      window.open(blobUrl, '_blank');
+    } catch (err) {
+      setSheetError(err instanceof Error ? err.message : 'Error generating print sheet');
+    } finally {
+      setSheetLoading(false);
+    }
   };
 
   const fieldClass = "w-full bg-white border border-black/[0.12] rounded-lg px-4 py-2.5 text-sm text-fg focus:border-amber focus:outline-none focus:ring-2 focus:ring-amber/20 transition-all";
@@ -3360,6 +3388,27 @@ const AdminTokensTab = ({ adminKey }: { adminKey: string }) => {
           </div>
         </motion.div>
       )}
+
+      <div className="border-t border-black/[0.08] pt-5">
+        <p className="text-xs font-semibold text-fg-dim uppercase tracking-widest mb-4">Print QR Sheet</p>
+        <p className="text-sm text-fg-muted mb-4">
+          Generates real single-use QR codes for the selected restaurant and opens a print-ready sheet in a new tab (Ctrl+P → Save as PDF).
+        </p>
+        <div className="flex items-end gap-3 mb-4">
+          <div>
+            <label className="block text-sm font-semibold text-fg mb-1.5">Count</label>
+            <input
+              type="number" min={1} max={500} value={sheetCount}
+              onChange={(e) => setSheetCount(Number(e.target.value))}
+              className={fieldClass + ' w-28'}
+            />
+          </div>
+          <Button variant="primary" onClick={generateSheet} disabled={sheetLoading || !compId || !restId}>
+            {sheetLoading ? 'Generating…' : 'Generate & Open Sheet'}
+          </Button>
+        </div>
+        {sheetError && <p className="text-sm text-error font-medium">{sheetError}</p>}
+      </div>
     </div>
   );
 };
