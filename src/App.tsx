@@ -2663,6 +2663,10 @@ const AdminCompetitionsTab = ({ adminKey }: { adminKey: string }) => {
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({ title: '', category: '', city: '', quarter: '', description: '' });
   const [formError, setFormError] = useState('');
+  const [editing, setEditing] = useState<ApiCompetition | null>(null);
+  const [editForm, setEditForm] = useState({ title: '', category: '', city: '', quarter: '', description: '' });
+  const [saving, setSaving] = useState(false);
+  const [editError, setEditError] = useState('');
 
   const h = useCallback(() => ({ 'Content-Type': 'application/json', 'x-admin-key': adminKey }), [adminKey]);
 
@@ -2710,6 +2714,36 @@ const AdminCompetitionsTab = ({ adminKey }: { adminKey: string }) => {
     setCompetitions((prev) => prev.map((c) => c.id === id ? { ...c, active } : c));
   };
 
+  const openEdit = (c: ApiCompetition) => {
+    setEditing(c);
+    setEditForm({ title: c.title, category: c.category, city: c.city, quarter: c.quarter, description: c.description });
+    setEditError('');
+  };
+
+  const saveEdit = async () => {
+    if (!editing) return;
+    if (!editForm.title || !editForm.category || !editForm.city || !editForm.quarter || !editForm.description) {
+      setEditError('All fields are required.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/admin/competitions/${editing.id}`, {
+        method: 'PATCH', headers: h(), body: JSON.stringify(editForm),
+      });
+      if (res.ok) {
+        const d = await res.json();
+        setCompetitions((prev) => prev.map((c) => c.id === editing.id ? d.competition : c));
+        setEditing(null);
+      } else {
+        const d = await res.json();
+        setEditError(d.error ?? 'Failed to save.');
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
   if (loading) return <div className="py-16 text-center text-fg-muted">Loading…</div>;
 
   return (
@@ -2735,6 +2769,12 @@ const AdminCompetitionsTab = ({ adminKey }: { adminKey: string }) => {
               </div>
               <p className="text-xs text-fg-muted mt-0.5">{c.category} · {c.city} · {c.quarter}</p>
             </div>
+            <button
+              onClick={() => openEdit(c)}
+              className="p-2 text-fg-dim hover:text-amber hover:bg-amber/10 rounded-lg transition-colors shrink-0"
+            >
+              <Pencil size={16} />
+            </button>
             <button
               onClick={() => toggleActive(c.id, !c.active)}
               className={`text-xs px-3 py-1.5 rounded-lg font-semibold transition-colors shrink-0 ${
@@ -2779,6 +2819,44 @@ const AdminCompetitionsTab = ({ adminKey }: { adminKey: string }) => {
               <div className="flex gap-3 pt-2">
                 <Button fullWidth loading={creating} onClick={create}>Create</Button>
                 <Button variant="outline" onClick={() => setShowCreate(false)}>Cancel</Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {editing && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-overlay/80 backdrop-blur-sm" onClick={() => setEditing(null)} />
+          <div className="relative bg-card rounded-3xl p-8 w-full max-w-lg shadow-xl">
+            <h2 className="text-xl font-black uppercase italic mb-6">Edit Competition</h2>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-black uppercase tracking-widest text-fg-muted mb-1.5">Title</label>
+                <input value={editForm.title} onChange={(e) => setEditForm((f) => ({ ...f, title: e.target.value }))} className="w-full bg-section border border-black/[0.10] rounded-xl px-4 py-2.5 text-fg placeholder:text-fg-muted focus:border-amber outline-none" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-black uppercase tracking-widest text-fg-muted mb-1.5">Category</label>
+                  <input value={editForm.category} onChange={(e) => setEditForm((f) => ({ ...f, category: e.target.value }))} className="w-full bg-section border border-black/[0.10] rounded-xl px-4 py-2.5 text-fg placeholder:text-fg-muted focus:border-amber outline-none" />
+                </div>
+                <div>
+                  <label className="block text-xs font-black uppercase tracking-widest text-fg-muted mb-1.5">City</label>
+                  <input value={editForm.city} onChange={(e) => setEditForm((f) => ({ ...f, city: e.target.value }))} className="w-full bg-section border border-black/[0.10] rounded-xl px-4 py-2.5 text-fg placeholder:text-fg-muted focus:border-amber outline-none" />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-black uppercase tracking-widest text-fg-muted mb-1.5">Quarter</label>
+                <input value={editForm.quarter} onChange={(e) => setEditForm((f) => ({ ...f, quarter: e.target.value }))} className="w-full bg-section border border-black/[0.10] rounded-xl px-4 py-2.5 text-fg placeholder:text-fg-muted focus:border-amber outline-none" />
+              </div>
+              <div>
+                <label className="block text-xs font-black uppercase tracking-widest text-fg-muted mb-1.5">Description</label>
+                <textarea value={editForm.description} onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))} rows={3} className="w-full bg-section border border-black/[0.10] rounded-xl px-4 py-2.5 text-fg placeholder:text-fg-muted focus:border-amber outline-none resize-none" />
+              </div>
+              {editError && <p className="text-sm text-red-500">{editError}</p>}
+              <div className="flex gap-3 pt-2">
+                <Button fullWidth loading={saving} onClick={saveEdit}>Save Changes</Button>
+                <Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
               </div>
             </div>
           </div>
