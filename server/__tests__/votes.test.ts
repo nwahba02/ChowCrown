@@ -48,6 +48,14 @@ describe('POST /api/votes — input validation', () => {
     expect(res.status).toBe(400);
   });
 
+  it('returns 400 when token is a NoSQL injection object instead of a string', async () => {
+    const res = await request
+      .post('/api/votes')
+      .send({ token: { $ne: null }, scores: VALID_SCORES });
+    expect(res.status).toBe(400);
+    expect(db.tokens.findById).not.toHaveBeenCalled();
+  });
+
   it('returns 400 when scores is an array', async () => {
     const res = await request.post('/api/votes').send({ token: 'tok1', scores: [8, 9] });
     expect(res.status).toBe(400);

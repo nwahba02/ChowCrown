@@ -33,7 +33,7 @@ router.post('/generate', asyncRoute(async (req: Request, res: Response) => {
     count?: number;
   };
 
-  if (!competitionId || !restaurantId) {
+  if (!competitionId || typeof competitionId !== 'string' || !restaurantId || typeof restaurantId !== 'string') {
     res.status(400).json({ error: 'competitionId and restaurantId are required' });
     return;
   }
@@ -83,7 +83,7 @@ router.post('/generate-zip', asyncRoute(async (req: Request, res: Response) => {
     count?: number;
   };
 
-  if (!competitionId || !restaurantId) {
+  if (!competitionId || typeof competitionId !== 'string' || !restaurantId || typeof restaurantId !== 'string') {
     res.status(400).json({ error: 'competitionId and restaurantId are required' });
     return;
   }
@@ -156,7 +156,7 @@ router.post('/generate-sheet', asyncRoute(async (req: Request, res: Response) =>
     count?: number;
   };
 
-  if (!competitionId || !restaurantId) {
+  if (!competitionId || typeof competitionId !== 'string' || !restaurantId || typeof restaurantId !== 'string') {
     res.status(400).json({ error: 'competitionId and restaurantId are required' });
     return;
   }

@@ -13,7 +13,7 @@ router.post('/', asyncRoute(async (req: Request, res: Response) => {
     notes?: string;
   };
 
-  if (!token || !scores || typeof scores !== 'object' || Array.isArray(scores)) {
+  if (!token || typeof token !== 'string' || !scores || typeof scores !== 'object' || Array.isArray(scores)) {
     res.status(400).json({ ok: false, error: 'token and scores are required' });
     return;
   }
