@@ -30,6 +30,9 @@ import {
   Eye,
   EyeOff,
   Shield,
+  Ticket,
+  Gift,
+  Check,
 } from 'lucide-react';
 import jsQR from 'jsqr';
 import { Routes, Route, Navigate, useNavigate, useLocation, useParams, Link } from 'react-router-dom';
@@ -250,7 +253,6 @@ const Footer = () => (
 );
 
 // --- Landing Page ---
-type ApiStats = { competitions: number; restaurants: number; votes: number; cities: number };
 
 // Marketing showcase data for categories not yet live — shared between the landing
 // page's "Competitions" preview and the full competitions listing's "Coming Soon" strip.
@@ -261,23 +263,7 @@ const SHOWCASE_COMPETITIONS = [
   { name: 'Dessert Crown', category: 'Desserts', image: 'https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=800&q=80', status: 'soon' as const, eta: 'Q4 2026' },
 ];
 
-function formatCount(n: number): string {
-  if (n === 0) return '—';
-  if (n >= 10_000) return `${Math.floor(n / 1_000)}K+`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K+`;
-  return `${n}+`;
-}
-
 const LandingPage = ({ setActivePage }: { setActivePage: (p: string) => void }) => {
-  const [apiStats, setApiStats] = useState<ApiStats | null>(null);
-
-  useEffect(() => {
-    fetch('/api/stats')
-      .then((r) => r.json())
-      .then((data: ApiStats) => setApiStats(data))
-      .catch(() => {});
-  }, []);
-
   useEffect(() => {
     if (window.location.hash === '#how-it-works') {
       const el = document.getElementById('how-it-works');
@@ -302,18 +288,6 @@ const LandingPage = ({ setActivePage }: { setActivePage: (p: string) => void }) 
   const accentOklch = { amber: '0.764 0.157 65.8', flame: '0.655 0.183 43.1', live: '0.842 0.168 90.4' };
   const accentIconBg = { amber: 'bg-amber/[0.10]', flame: 'bg-flame/[0.10]', live: 'bg-live/[0.10]' };
   const accentIconText = { amber: 'text-amber', flame: 'text-flame', live: 'text-live' };
-
-  const stats = apiStats ? [
-    { value: formatCount(apiStats.restaurants),  label: 'Restaurants' },
-    { value: formatCount(apiStats.votes),        label: 'Verified Votes' },
-    { value: String(apiStats.cities),            label: 'Cities' },
-    { value: formatCount(apiStats.competitions), label: 'Competitions' },
-  ] : [
-    { value: '—', label: 'Restaurants' },
-    { value: '—', label: 'Verified Votes' },
-    { value: '—', label: 'Cities' },
-    { value: '—', label: 'Competitions' },
-  ];
 
   const liveComp = SHOWCASE_COMPETITIONS.find(c => c.status === 'live')!;
   const upcomingComps = SHOWCASE_COMPETITIONS.filter(c => c.status === 'soon');
@@ -382,34 +356,6 @@ const LandingPage = ({ setActivePage }: { setActivePage: (p: string) => void }) 
           </motion.div>
         </div>
 
-      </section>
-
-      {/* ─── Live Stats Strip ─── */}
-      <section className="bg-page border-b border-black/[0.07]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-12">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-y-8 gap-x-6">
-            {stats.map((s, i) => (
-              <motion.div
-                key={s.label}
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.5 }}
-                transition={{ duration: 0.4, delay: i * 0.07 }}
-                className="text-center md:text-left md:border-l md:border-black/[0.08] md:pl-6 first:md:border-0 first:md:pl-0"
-              >
-                <p
-                  className="font-display font-bold text-fg leading-none"
-                  style={{ fontSize: 'clamp(1.75rem, 4vw, 2.5rem)' }}
-                >
-                  {s.value}
-                </p>
-                <p className="text-fg-muted text-[11px] md:text-xs font-semibold uppercase tracking-widest mt-2">
-                  {s.label}
-                </p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
       </section>
 
       {/* ─── Why Different: numbered callout list ─── */}
@@ -933,7 +879,6 @@ const CompetitionsPage = () => {
         {status === 'loaded' && (
           <div className="mt-16 md:mt-20 pt-12 border-t border-black/[0.07]">
             <div className="flex items-center gap-2 mb-8">
-              <Flame size={16} className="text-flame" />
               <h2 className="text-sm font-bold uppercase tracking-widest text-fg-muted">More Crowns Coming</h2>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 md:gap-5">
@@ -1585,6 +1530,10 @@ const VotingContent = ({
   const [comment, setComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [raffleOptIn, setRaffleOptIn] = useState(false);
+  const [raffleEmail, setRaffleEmail] = useState('');
+  const [enteredRaffle, setEnteredRaffle] = useState(false);
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
   const criteria = [
     { id: 'first_impressions', label: 'First Impressions' },
@@ -1609,6 +1558,10 @@ const VotingContent = ({
       showToast('warning', 'Please rate all criteria before submitting.');
       return;
     }
+    if (raffleOptIn && !EMAIL_RE.test(raffleEmail.trim())) {
+      showToast('warning', 'Enter a valid email to join the raffle, or turn it off.');
+      return;
+    }
     setIsSubmitting(true);
 
     if (voteToken) {
@@ -1616,7 +1569,12 @@ const VotingContent = ({
         const res = await fetch('/api/votes', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ token: voteToken, scores: ratings, notes: comment }),
+          body: JSON.stringify({
+            token: voteToken,
+            scores: ratings,
+            notes: comment,
+            ...(raffleOptIn ? { raffleEmail: raffleEmail.trim() } : {}),
+          }),
         });
         const data = await res.json() as { ok: boolean; error?: string };
         if (!data.ok) {
@@ -1624,6 +1582,7 @@ const VotingContent = ({
           setIsSubmitting(false);
           return;
         }
+        if (raffleOptIn) setEnteredRaffle(true);
       } catch {
         showToast('error', 'Could not reach the server. Please try again.');
         setIsSubmitting(false);
@@ -1664,6 +1623,13 @@ const VotingContent = ({
               You gave <span className="font-bold text-fg">{restaurant.name}</span> a score of{' '}
               <span className="font-bold text-amber">{totalScore.toFixed(1)}/10</span>. Your verified vote just moved the crown.
             </p>
+
+            {enteredRaffle && (
+              <div className="flex items-center justify-center gap-2 text-sm font-semibold text-amber mb-8 -mt-4 text-center">
+                <Ticket size={16} className="flex-shrink-0" />
+                You're entered in the raffle!
+              </div>
+            )}
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
               <Button onClick={onVoteSuccess} variant="primary" size="lg">
@@ -1751,6 +1717,44 @@ const VotingContent = ({
             </div>
           ))}
         </div>
+
+        {/* Raffle opt-in */}
+        {voteToken && (
+          <div className="bg-card rounded-2xl border border-black/[0.07] p-4 md:p-5 mb-4">
+            <button
+              type="button"
+              onClick={() => setRaffleOptIn((v) => !v)}
+              className="w-full flex items-center gap-3 text-left"
+            >
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-colors ${raffleOptIn ? 'bg-amber' : 'bg-black/[0.06]'}`}>
+                <Gift size={18} className={raffleOptIn ? 'text-page' : 'text-fg-dim'} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <h3 className="text-sm font-bold text-fg">Enter the raffle</h3>
+                <p className="text-xs text-fg-muted">Every vote you submit is another entry. Give us your email to be counted in.</p>
+              </div>
+              <div className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 border-2 transition-colors ${raffleOptIn ? 'bg-amber border-amber' : 'border-black/[0.15]'}`}>
+                {raffleOptIn && <Check size={14} className="text-page" strokeWidth={3} />}
+              </div>
+            </button>
+
+            {raffleOptIn && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                className="mt-4 overflow-hidden"
+              >
+                <Input
+                  type="email"
+                  label="Email"
+                  value={raffleEmail}
+                  onChange={(e) => setRaffleEmail(e.target.value)}
+                  placeholder="you@email.com"
+                />
+              </motion.div>
+            )}
+          </div>
+        )}
 
         {/* Score + Submit */}
         <div className="bg-card rounded-2xl border border-black/[0.07] p-5">
@@ -2776,7 +2780,13 @@ interface AdminVote {
   restaurantId: string;
   scores: Record<string, number>;
   notes: string;
+  raffleEmail: string | null;
   submittedAt: string;
+}
+
+interface RaffleEntry {
+  email: string;
+  entries: number;
 }
 
 const AdminCompetitionsTab = ({ adminKey }: { adminKey: string }) => {
@@ -3378,6 +3388,134 @@ const AdminVotesTab = ({ adminKey }: { adminKey: string }) => {
   );
 };
 
+const AdminRaffleTab = ({ adminKey }: { adminKey: string }) => {
+  const [competitions, setCompetitions] = useState<ApiCompetition[]>([]);
+  const [selectedCompId, setSelectedCompId] = useState('');
+  const [entries, setEntries] = useState<RaffleEntry[]>([]);
+  const [totalEntries, setTotalEntries] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [drawing, setDrawing] = useState(false);
+  const [winner, setWinner] = useState<RaffleEntry | null>(null);
+  const [drawError, setDrawError] = useState('');
+
+  const h = useCallback(() => ({ 'Content-Type': 'application/json', 'x-admin-key': adminKey }), [adminKey]);
+
+  useEffect(() => {
+    fetch('/api/admin/competitions', { headers: h() })
+      .then((r) => r.json())
+      .then((d) => {
+        const comps: ApiCompetition[] = d.competitions ?? [];
+        setCompetitions(comps);
+        if (comps.length > 0) setSelectedCompId(comps[0].id);
+      });
+  }, [h]);
+
+  useEffect(() => {
+    if (!selectedCompId) return;
+    setLoading(true);
+    setWinner(null);
+    setDrawError('');
+    fetch(`/api/admin/raffle/${selectedCompId}`, { headers: h() })
+      .then((r) => r.json())
+      .then((d: { entries?: RaffleEntry[]; totalEntries?: number }) => {
+        setEntries(d.entries ?? []);
+        setTotalEntries(d.totalEntries ?? 0);
+      })
+      .finally(() => setLoading(false));
+  }, [selectedCompId, h]);
+
+  const draw = async () => {
+    setDrawing(true);
+    setDrawError('');
+    setWinner(null);
+    try {
+      const res = await fetch(`/api/admin/raffle/${selectedCompId}/draw`, { method: 'POST', headers: h() });
+      const data = await res.json() as { winner?: RaffleEntry; error?: string };
+      if (!res.ok) throw new Error(data.error ?? 'Failed to draw a winner');
+      setWinner(data.winner ?? null);
+    } catch (err) {
+      setDrawError(err instanceof Error ? err.message : 'Error drawing winner');
+    } finally {
+      setDrawing(false);
+    }
+  };
+
+  return (
+    <div>
+      <div className="mb-6 flex items-end gap-6">
+        <div>
+          <label className="block text-xs font-black uppercase tracking-widest text-fg-muted mb-2">Competition</label>
+          <select value={selectedCompId} onChange={(e) => setSelectedCompId(e.target.value)} className="bg-card border border-black/[0.10] rounded-xl px-4 py-2.5 text-fg focus:border-amber outline-none">
+            {competitions.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+          </select>
+        </div>
+        {totalEntries > 0 && (
+          <p className="text-sm text-fg-muted pb-2.5">
+            {totalEntries} entr{totalEntries !== 1 ? 'ies' : 'y'} · {entries.length} participant{entries.length !== 1 ? 's' : ''}
+          </p>
+        )}
+      </div>
+
+      {loading ? (
+        <div className="py-16 text-center text-fg-muted">Loading…</div>
+      ) : entries.length === 0 ? (
+        <p className="text-center py-16 text-fg-muted">No raffle entries yet for this competition.</p>
+      ) : (
+        <>
+          <div className="mb-8">
+            <Button variant="primary" onClick={draw} disabled={drawing}>
+              {drawing ? 'Drawing…' : 'Draw Winner'}
+            </Button>
+            <p className="text-xs text-fg-dim mt-2">Weighted by entry count — drawing again may pick a different winner.</p>
+            {drawError && <p className="text-sm text-error font-medium mt-2">{drawError}</p>}
+
+            {winner && (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="mt-4 bg-amber/[0.08] border border-amber/[0.25] rounded-2xl p-5 flex items-center gap-4"
+              >
+                <div className="w-12 h-12 rounded-xl bg-amber flex items-center justify-center flex-shrink-0">
+                  <Ticket size={22} className="text-page" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-amber uppercase tracking-widest mb-0.5">Winner</p>
+                  <p className="text-lg font-bold text-fg">{winner.email}</p>
+                  <p className="text-xs text-fg-muted">{winner.entries} entr{winner.entries !== 1 ? 'ies' : 'y'}</p>
+                </div>
+              </motion.div>
+            )}
+          </div>
+
+          <div>
+            <h3 className="text-xs font-black uppercase tracking-widest text-fg-muted mb-3">Entries</h3>
+            <div className="bg-card rounded-2xl border border-black/[0.07] shadow-sm overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-black/[0.07] text-left">
+                      <th className="px-5 py-3 text-xs font-black uppercase tracking-wide text-fg-muted">Email</th>
+                      <th className="px-5 py-3 text-xs font-black uppercase tracking-wide text-fg-muted">Entries</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-black/[0.05]">
+                    {entries.map((e) => (
+                      <tr key={e.email} className="hover:bg-section/60 transition-colors">
+                        <td className="px-5 py-3 font-medium text-fg">{e.email}</td>
+                        <td className="px-5 py-3 font-bold text-amber">{e.entries}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
 const AdminTokensTab = ({ adminKey }: { adminKey: string }) => {
   const [competitions, setCompetitions] = useState<ApiCompetition[]>([]);
   const [restaurants, setRestaurants] = useState<ApiRestaurant[]>([]);
@@ -3538,7 +3676,7 @@ const AdminTokensTab = ({ adminKey }: { adminKey: string }) => {
   );
 };
 
-type AdminTab = 'competitions' | 'restaurants' | 'votes' | 'tokens';
+type AdminTab = 'competitions' | 'restaurants' | 'votes' | 'raffle' | 'tokens';
 
 const AdminPage = () => {
   const [adminKey, setAdminKey] = useState(() => sessionStorage.getItem('chowcrown_admin') ?? '');
@@ -3614,7 +3752,7 @@ const AdminPage = () => {
       </div>
 
       <div className="flex gap-1 mb-8 bg-card rounded-xl p-1 shadow-sm border border-black/[0.07] w-fit">
-        {(['competitions', 'restaurants', 'votes', 'tokens'] as AdminTab[]).map((t) => (
+        {(['competitions', 'restaurants', 'votes', 'raffle', 'tokens'] as AdminTab[]).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -3630,6 +3768,7 @@ const AdminPage = () => {
       {tab === 'competitions' && <AdminCompetitionsTab adminKey={adminKey} />}
       {tab === 'restaurants' && <AdminRestaurantsTab adminKey={adminKey} />}
       {tab === 'votes' && <AdminVotesTab adminKey={adminKey} />}
+      {tab === 'raffle' && <AdminRaffleTab adminKey={adminKey} />}
       {tab === 'tokens' && <AdminTokensTab adminKey={adminKey} />}
     </div>
     </div>

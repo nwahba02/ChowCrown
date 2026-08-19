@@ -63,6 +63,7 @@ async function seed() {
         restaurantId: restaurant.id,
         scores: scoreProfiles[restaurant.id](),
         notes: randomNote(),
+        raffleEmail: null,
       });
     }
 

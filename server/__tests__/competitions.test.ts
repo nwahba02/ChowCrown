@@ -109,9 +109,9 @@ describe('GET /api/competitions/:id/restaurants/:restaurantId', () => {
 describe('GET /api/competitions/:id/results', () => {
   it('averages each vote across its own criteria, then averages across votes per restaurant', async () => {
     vi.mocked(db.votes.getByCompetition).mockResolvedValue([
-      { id: 'v1', tokenId: 't1', competitionId: 'c1', restaurantId: 'r1', scores: { flavor: 10, value: 6 }, notes: '', submittedAt: '' }, // avg 8
-      { id: 'v2', tokenId: 't2', competitionId: 'c1', restaurantId: 'r1', scores: { flavor: 8, value: 4 }, notes: '', submittedAt: '' },  // avg 6
-      { id: 'v3', tokenId: 't3', competitionId: 'c1', restaurantId: 'r2', scores: { flavor: 9 }, notes: '', submittedAt: '' },             // avg 9
+      { id: 'v1', tokenId: 't1', competitionId: 'c1', restaurantId: 'r1', scores: { flavor: 10, value: 6 }, notes: '', raffleEmail: null, submittedAt: '' }, // avg 8
+      { id: 'v2', tokenId: 't2', competitionId: 'c1', restaurantId: 'r1', scores: { flavor: 8, value: 4 }, notes: '', raffleEmail: null, submittedAt: '' },  // avg 6
+      { id: 'v3', tokenId: 't3', competitionId: 'c1', restaurantId: 'r2', scores: { flavor: 9 }, notes: '', raffleEmail: null, submittedAt: '' },             // avg 9
     ]);
     vi.mocked(db.restaurants.listByCompetition).mockResolvedValue([
       { id: 'r1', name: 'Burger Barn', dish: '', competitionId: 'c1', location: 'Downtown', city: 'LA', description: '', image: '', active: true },
@@ -131,7 +131,7 @@ describe('GET /api/competitions/:id/results', () => {
 
   it('ignores non-numeric score values when averaging', async () => {
     vi.mocked(db.votes.getByCompetition).mockResolvedValue([
-      { id: 'v1', tokenId: 't1', competitionId: 'c1', restaurantId: 'r1', scores: { flavor: 10, comment: 'great' as unknown as number }, notes: '', submittedAt: '' },
+      { id: 'v1', tokenId: 't1', competitionId: 'c1', restaurantId: 'r1', scores: { flavor: 10, comment: 'great' as unknown as number }, notes: '', raffleEmail: null, submittedAt: '' },
     ]);
     vi.mocked(db.restaurants.listByCompetition).mockResolvedValue([]);
 

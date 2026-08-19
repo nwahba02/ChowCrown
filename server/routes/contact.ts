@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
-import { Resend } from 'resend';
 import { db } from '../db.js';
 import { asyncRoute } from '../middleware.js';
+import { getResend } from '../email.js';
 
 const router = Router();
 
@@ -9,12 +9,6 @@ const VALID_SUBJECTS = new Set(['General Inquiry', 'Restaurant Partnership', 'Te
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const RECIPIENT = 'thechowcrown@gmail.com';
-
-function getResend(): Resend | null {
-  const key = process.env.RESEND_API_KEY;
-  if (!key) return null;
-  return new Resend(key);
-}
 
 // POST /api/contact
 router.post('/', asyncRoute(async (req: Request, res: Response) => {

@@ -104,7 +104,8 @@
       "Bash(\"/c/Program Files/Google/Chrome/Application/chrome.exe\" --headless=new --disable-gpu --disable-software-rasterizer --screenshot=\"C:\\\\Users\\\\nwahb\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\D--Coding-Projects-ChowCrown\\\\269fba40-ba64-44c5-aacb-e990f04c2c8c\\\\scratchpad\\\\wash-test.png\" --window-size=820,320 --hide-scrollbars \"file:///C:/Users/nwahb/AppData/Local/Temp/claude/D--Coding-Projects-ChowCrown/269fba40-ba64-44c5-aacb-e990f04c2c8c/scratchpad/wash-test.html\")",
       "Bash(python3 -c \"import playwright\")",
       "Bash(pip show *)",
-      "Bash(npx --yes playwright@1.62.0 install-deps chrome)"
+      "Bash(npx --yes playwright@1.62.0 install-deps chrome)",
+      "Bash(disown)"
     ]
   }
 }

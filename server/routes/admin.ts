@@ -165,6 +165,32 @@ router.get('/votes', asyncRoute(async (req: Request, res: Response) => {
   res.json({ votes });
 }));
 
+// GET /api/admin/raffle/:competitionId — entries grouped by email, most entries first
+router.get('/raffle/:competitionId', asyncRoute(async (req: Request, res: Response) => {
+  const entries = await db.raffle.entries(req.params.competitionId);
+  const totalEntries = entries.reduce((sum, e) => sum + e.entries, 0);
+  res.json({ entries, totalEntries, totalParticipants: entries.length });
+}));
+
+// POST /api/admin/raffle/:competitionId/draw — weighted random winner (more votes = more entries)
+router.post('/raffle/:competitionId/draw', asyncRoute(async (req: Request, res: Response) => {
+  const entries = await db.raffle.entries(req.params.competitionId);
+  const totalEntries = entries.reduce((sum, e) => sum + e.entries, 0);
+  if (totalEntries === 0) {
+    res.status(404).json({ error: 'No raffle entries for this competition yet' });
+    return;
+  }
+
+  let ticket = Math.floor(Math.random() * totalEntries);
+  let winner = entries[0];
+  for (const entry of entries) {
+    if (ticket < entry.entries) { winner = entry; break; }
+    ticket -= entry.entries;
+  }
+
+  res.json({ winner, totalEntries, totalParticipants: entries.length });
+}));
+
 // GET /api/admin/contacts
 router.get('/contacts', asyncRoute(async (_req: Request, res: Response) => {
   const contacts = await db.contacts.list();

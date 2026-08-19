@@ -24,6 +24,8 @@ async function ensureConnected() {
       await client.connect();
       // Enforce one vote per token at the DB level.
       await client.db().collection('votes').createIndex({ tokenId: 1 }, { unique: true });
+      // One notification row per email per competition — dedupes the "thanks for entering" email.
+      await client.db().collection('raffle_notifications').createIndex({ competitionId: 1, email: 1 }, { unique: true });
       connected = true;
       return;
     } catch (err) {
@@ -99,7 +101,13 @@ export interface Vote {
   restaurantId: string;
   scores: Record<string, number>;
   notes: string;
+  raffleEmail: string | null;
   submittedAt: string;
+}
+
+export interface RaffleEntry {
+  email: string;
+  entries: number;
 }
 
 export interface Contact {
@@ -343,6 +351,37 @@ export const db = {
     },
   },
 
+  raffle: {
+    // One raffle entry per vote with an email attached — a diner who votes at
+    // multiple restaurants in the same competition naturally racks up more entries.
+    async entries(competitionId: string): Promise<RaffleEntry[]> {
+      return withDb(async () => {
+        const docs = await col('votes').aggregate([
+          { $match: { competitionId, raffleEmail: { $ne: null } } },
+          { $group: { _id: '$raffleEmail', entries: { $sum: 1 } } },
+          { $sort: { entries: -1 } },
+        ]).toArray();
+        return docs.map((d) => ({ email: str(d._id), entries: Number(d.entries) || 0 }));
+      });
+    },
+  },
+
+  raffleNotifications: {
+    // Tracks whether the "thanks for entering" email has already gone out for this
+    // (competitionId, email) pair, so repeat votes from the same diner don't re-notify.
+    async ensure(competitionId: string, email: string): Promise<{ isNew: boolean }> {
+      return withDb(async () => {
+        try {
+          await col('raffle_notifications').insertOne({ competitionId, email, createdAt: new Date().toISOString() });
+          return { isNew: true };
+        } catch (err: unknown) {
+          if ((err as { code?: number }).code === 11000) return { isNew: false };
+          throw err;
+        }
+      });
+    },
+  },
+
   contacts: {
     async create(data: Omit<Contact, 'id' | 'submittedAt'>): Promise<Contact> {
       return withDb(async () => {
@@ -430,9 +469,11 @@ function docToVote(doc: WithId<Document> | Record<string, unknown>): Vote {
     restaurantId:  str(d.restaurantId),
     scores:        scoreMap(d.scores),
     notes:         str(d.notes),
+    raffleEmail:   typeof d.raffleEmail === 'string' ? d.raffleEmail : null,
     submittedAt:   str(d.submittedAt),
   };
 }
+
 
 function docToContact(doc: WithId<Document> | Record<string, unknown>): Contact {
   const d = doc as Record<string, unknown>;
