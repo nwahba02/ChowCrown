@@ -41,7 +41,7 @@ export const Modal: React.FC<ModalProps> = ({
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 20 }}
-        className={`relative bg-card border border-white/[0.10] rounded-[3rem] p-8 w-full ${sizeMap[size]} max-h-[90vh] overflow-y-auto shadow-2xl`}
+        className={`relative bg-card border border-black/[0.08] rounded-[3rem] p-8 w-full ${sizeMap[size]} max-h-[90vh] overflow-y-auto shadow-2xl`}
       >
         {title && (
           <h2 className="text-3xl font-display font-black uppercase italic mb-6">{title}</h2>

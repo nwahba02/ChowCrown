@@ -21,7 +21,7 @@ export const Badge: React.FC<BadgeProps> = ({
   const baseStyles = 'inline-flex items-center gap-1.5 font-bold uppercase tracking-wider rounded-full';
 
   const variantStyles = {
-    default: 'bg-white/[0.08] text-fg border border-white/[0.12]',
+    default: 'bg-black/[0.05] text-fg border border-black/[0.10]',
     gold:    'bg-amber-glow/[0.20] text-amber-glow border border-amber/[0.30] shadow-sm',
     orange:  'bg-amber text-page shadow-sm',
     red:     'bg-error text-white shadow-sm',

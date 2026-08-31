@@ -79,7 +79,7 @@ const ToastItem: React.FC<{ toast: Toast; onClose: () => void }> = ({ toast, onC
       initial={{ opacity: 0, x: 100, scale: 0.8 }}
       animate={{ opacity: 1, x: 0, scale: 1 }}
       exit={{ opacity: 0, x: 100, scale: 0.8 }}
-      className={`${colors[toast.type]} bg-card backdrop-blur-lg px-5 py-4 rounded-2xl shadow-2xl flex items-center gap-3 min-w-[300px] max-w-md pointer-events-auto border`}
+      className={`${colors[toast.type]} bg-card px-5 py-4 rounded-2xl shadow-2xl flex items-center gap-3 min-w-[300px] max-w-md pointer-events-auto border`}
     >
       <div className="flex-shrink-0">{icons[toast.type]}</div>
       <p className="flex-grow font-medium text-sm">{toast.message}</p>

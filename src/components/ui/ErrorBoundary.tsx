@@ -18,7 +18,7 @@ export class ErrorBoundary extends Component {
       return (
         <div className="flex items-center justify-center min-h-screen bg-page p-8">
           <div className="text-center max-w-md">
-            <div className="w-16 h-16 rounded-2xl bg-card border border-white/[0.08] flex items-center justify-center mx-auto mb-5">
+            <div className="w-16 h-16 rounded-2xl bg-card border border-black/[0.07] flex items-center justify-center mx-auto mb-5">
               <AlertTriangle size={24} className="text-amber" />
             </div>
             <h2 className="text-xl font-bold tracking-tight mb-2">Something went wrong</h2>

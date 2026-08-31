@@ -33,9 +33,9 @@ export const Button: React.FC<ButtonProps> = ({
 
   const variants = {
     primary:   'bg-amber text-page hover:bg-amber-glow active:scale-[0.97] shadow-sm amber-glow-shadow',
-    secondary: 'bg-card border border-white/[0.12] text-fg hover:bg-white/[0.08] active:scale-[0.97]',
-    outline:   'bg-transparent border border-white/[0.18] text-fg hover:border-white/[0.30] hover:bg-white/[0.05] active:scale-[0.97]',
-    ghost:     'bg-transparent text-fg-muted hover:text-fg hover:bg-white/[0.05] active:scale-[0.97]',
+    secondary: 'bg-card border border-black/[0.10] text-fg hover:bg-black/[0.05] active:scale-[0.97]',
+    outline:   'bg-transparent border border-black/[0.15] text-fg hover:border-black/[0.25] hover:bg-black/[0.04] active:scale-[0.97]',
+    ghost:     'bg-transparent text-fg-muted hover:text-fg hover:bg-black/[0.05] active:scale-[0.97]',
     danger:    'bg-error text-white hover:bg-error/90 active:scale-[0.97] shadow-sm',
     success:   'bg-live text-page hover:bg-live-dim active:scale-[0.97] shadow-sm',
   };

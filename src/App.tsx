@@ -451,40 +451,38 @@ const LandingPage = ({ setActivePage }: { setActivePage: (p: string) => void }) 
             className="mb-4 group cursor-pointer"
             onClick={() => setActivePage('competitions')}
           >
-            <div className="rounded-2xl overflow-hidden border border-black/[0.06]">
-              <div className="overflow-hidden aspect-[16/9] sm:aspect-[21/9]">
+            <div className="flex items-center gap-4 sm:gap-6 rounded-2xl overflow-hidden border border-black/[0.06] bg-card p-3 sm:p-4">
+              <div className="relative flex-shrink-0 w-20 h-20 sm:w-28 sm:h-28 rounded-xl overflow-hidden">
                 <img
                   src={liveComp.image}
-                  alt={`${liveComp.name} — the live competition dish`}
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                  alt={`${liveComp.name}, the live competition dish`}
+                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.05]"
                   loading="lazy"
                 />
               </div>
-              <div className="bg-card px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-6">
-                <div>
-                  <div className="flex items-center gap-3 mb-1.5">
-                    <span className="inline-flex items-center gap-1.5 bg-live/[0.12] border border-live/[0.25] text-live text-[11px] font-bold px-2.5 py-1 rounded-full">
-                      <span className="w-1.5 h-1.5 rounded-full bg-live live-dot" />
-                      Live Now
-                    </span>
-                    <p className="text-amber text-[11px] font-bold uppercase tracking-widest">{liveComp.category}</p>
-                  </div>
-                  <h3
-                    className="font-display font-bold text-fg leading-tight"
-                    style={{ fontSize: 'clamp(1.25rem, 2.4vw, 1.75rem)' }}
-                  >
-                    {liveComp.name}
-                  </h3>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 sm:gap-3 mb-1.5 flex-wrap">
+                  <span className="inline-flex items-center gap-1.5 bg-live/[0.12] border border-live/[0.25] text-live text-[11px] font-bold px-2.5 py-1 rounded-full">
+                    <span className="w-1.5 h-1.5 rounded-full bg-live live-dot" />
+                    Live Now
+                  </span>
+                  <p className="text-amber text-[11px] font-bold uppercase tracking-widest">{liveComp.category}</p>
                 </div>
-                <div className="flex-shrink-0 inline-flex items-center gap-2 text-sm font-semibold text-fg-muted group-hover:text-amber transition-colors">
-                  Enter <ArrowRight size={14} />
-                </div>
+                <h3
+                  className="font-display font-bold text-fg leading-tight truncate"
+                  style={{ fontSize: 'clamp(1.1rem, 2.2vw, 1.5rem)' }}
+                >
+                  {liveComp.name}
+                </h3>
+              </div>
+              <div className="flex-shrink-0 inline-flex items-center gap-2 text-sm font-semibold text-fg-muted group-hover:text-amber transition-colors">
+                <span className="hidden sm:inline">Enter</span> <ArrowRight size={14} />
               </div>
             </div>
           </motion.div>
 
-          {/* Upcoming — 3 columns (compact on mobile) */}
-          <div className="grid grid-cols-3 gap-2 sm:gap-4">
+          {/* Upcoming — same compact row style as the live card above */}
+          <div className="space-y-3">
             {upcomingComps.map((comp, i) => (
               <motion.div
                 key={i}
@@ -493,8 +491,8 @@ const LandingPage = ({ setActivePage }: { setActivePage: (p: string) => void }) 
                 viewport={{ once: true, amount: 0.3 }}
                 transition={{ duration: 0.4, delay: i * 0.08 }}
               >
-                <div className="rounded-xl overflow-hidden border border-black/[0.06] bg-card">
-                  <div className="relative aspect-square sm:aspect-[4/3] overflow-hidden">
+                <div className="flex items-center gap-4 sm:gap-6 rounded-2xl overflow-hidden border border-black/[0.06] bg-card p-3 sm:p-4">
+                  <div className="relative flex-shrink-0 w-20 h-20 sm:w-28 sm:h-28 rounded-xl overflow-hidden">
                     <img
                       src={comp.image}
                       alt={comp.name}
@@ -503,14 +501,25 @@ const LandingPage = ({ setActivePage }: { setActivePage: (p: string) => void }) 
                     />
                     <div className="absolute inset-0" style={{ backgroundColor: 'rgb(128 128 128 / 0.6)', mixBlendMode: 'color' }} />
                   </div>
-                  <div className="px-2 py-2 sm:px-4 sm:py-3.5">
-                    <div className="hidden sm:flex items-center justify-between mb-1">
-                      <p className="text-amber text-[10px] font-bold uppercase tracking-widest">{comp.category}</p>
-                      <span className="text-fg-dim text-[10px] font-semibold uppercase tracking-wide">Coming Soon</span>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 sm:gap-3 mb-1.5 flex-wrap">
+                      <span className="inline-flex items-center gap-1.5 bg-black/[0.05] border border-black/[0.10] text-fg-dim text-[11px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wide">
+                        Coming Soon
+                      </span>
+                      <p className="text-amber text-[11px] font-bold uppercase tracking-widest">{comp.category}</p>
                     </div>
-                    <h3 className="font-bold text-fg leading-tight text-[11px] sm:text-sm">{comp.name}</h3>
-                    {'eta' in comp && <p className="text-fg-dim text-[10px] sm:text-xs font-medium mt-0.5">{comp.eta}</p>}
+                    <h3
+                      className="font-display font-bold text-fg leading-tight truncate"
+                      style={{ fontSize: 'clamp(1.1rem, 2.2vw, 1.5rem)' }}
+                    >
+                      {comp.name}
+                    </h3>
                   </div>
+                  {'eta' in comp && (
+                    <div className="flex-shrink-0 text-sm font-semibold text-fg-dim">
+                      {comp.eta}
+                    </div>
+                  )}
                 </div>
               </motion.div>
             ))}
@@ -664,7 +673,7 @@ const LandingPage = ({ setActivePage }: { setActivePage: (p: string) => void }) 
             </div>
 
             <p className="text-page/60 text-base md:text-lg mb-10 max-w-sm mx-auto">
-              Join thousands of food lovers already voting in competitions across the country.
+              Scan a QR code after your next meal and cast a verified vote for the best dish in your city.
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -1596,7 +1605,7 @@ const VotingContent = ({
 
   if (submitted) {
     return (
-      <div className="pt-16 md:pt-24 pb-24 min-h-screen flex items-center">
+      <div className="pt-20 md:pt-24 pb-24 min-h-screen flex items-center">
         <div className="max-w-lg mx-auto px-4 sm:px-6 w-full text-center">
           <motion.div
             initial={{ opacity: 0, scale: 0.85 }}
@@ -1643,7 +1652,7 @@ const VotingContent = ({
   }
 
   return (
-    <div className="pt-16 md:pt-24 pb-24 min-h-screen">
+    <div className="pt-20 md:pt-24 pb-24 min-h-screen">
       <div className="max-w-xl mx-auto px-4 sm:px-6 pt-6 md:pt-8">
         <button
           onClick={onBack}
@@ -2682,7 +2691,7 @@ const JoinPage = ({ setActivePage }: { setActivePage: (p: string) => void }) => 
             <h2 className="text-2xl md:text-3xl font-bold tracking-tight mb-8">Why restaurants join</h2>
             <div className="space-y-5">
               {[
-                { title: 'Drive Foot Traffic', desc: 'Competitions bring thousands of motivated diners to your door over a 4-week period.' },
+                { title: 'Drive Foot Traffic', desc: 'Competitions bring a steady stream of motivated diners to your door over a 4-week period.' },
                 { title: 'Verified Feedback', desc: 'Every vote comes from someone who actually ate your food. No bots, no fakes.' },
                 { title: 'Detailed Results', desc: 'Get a full breakdown of your scores across every rating category once the competition wraps.' },
                 { title: 'Win the Crown', desc: 'Winners get featured across our platform, social channels, and local press coverage.' },
